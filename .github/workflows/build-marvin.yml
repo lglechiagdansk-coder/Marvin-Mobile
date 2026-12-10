@@ -4,11 +4,12 @@ on:
   push:
     paths:
       - marvin-mobile.patch.gz.b64
+      - .github/workflows/build-marvin.yml
 permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 90
     defaults:
       run:
