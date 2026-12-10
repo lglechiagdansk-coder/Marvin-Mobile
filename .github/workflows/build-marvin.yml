@@ -1,0 +1,75 @@
+name: Build Marvin Mobile IPA
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - marvin-mobile.patch.gz.b64
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: upstream
+    steps:
+      - name: Checkout Marvin Mobile patch
+        uses: actions/checkout@v6
+        with:
+          path: marvin
+          persist-credentials: false
+      - name: Checkout pinned OpenGothic iOS source with dependencies
+        uses: actions/checkout@v6
+        with:
+          repository: tryk016/OpenGothic
+          ref: 8037382bb36770d77fd121303742bf3cc67e56fd
+          submodules: recursive
+          persist-credentials: false
+          path: upstream
+      - name: Apply Marvin Mobile source changes
+        shell: bash
+        run: |
+          python3 -c 'import base64,gzip,pathlib,hashlib; p=gzip.decompress(base64.b64decode(pathlib.Path("../marvin/marvin-mobile.patch.gz.b64").read_text())); assert hashlib.sha256(p).hexdigest()=="b0a50fc11f4c0b530f5801539cb467929096f3f3b168b5c3b14e7775e39f6da2"; pathlib.Path("/tmp/marvin-mobile.patch").write_bytes(p)'
+          git apply --check /tmp/marvin-mobile.patch
+          git apply /tmp/marvin-mobile.patch
+          git diff --check
+      - name: Install build tools
+        run: brew install cmake glslang
+      - name: Configure MetalFX Spatial for iPhone arm64
+        run: |
+          cmake -S . -B build-ios -G Xcode \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_SYSROOT=iphoneos \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
+            -DOPENGOTHIC_IOS_VERSION=1.3.5 \
+            -DOPENGOTHIC_IOS_DISPLAY_NAME='Marvin Mobile' \
+            -DOPENGOTHIC_IOS_BUNDLE_IDENTIFIER=opengothic.gothic2.marvinmobile \
+            -DOPENGOTHIC_IOS_THREE_FRAMES_IN_FLIGHT=OFF \
+            -DOPENGOTHIC_IOS_DIRECT_DRAWABLE=OFF \
+            -DOPENGOTHIC_NPC_ANIMATION_CULLING=OFF \
+            -DOPENGOTHIC_METALFX_SPATIAL=ON \
+            -DOPENGOTHIC_IOS_PRECOMPILED_STARTUP_SHADERS=ON
+      - name: Build unsigned application
+        run: |
+          cmake --build build-ios --config Release --target Gothic2Notr -- \
+            -sdk iphoneos CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+      - name: Package and validate IPA
+        run: |
+          APP="$(find build-ios -name '*.app' -type d -print -quit)"
+          test -n "$APP"
+          mkdir -p package/Payload
+          ditto "$APP" "package/Payload/$(basename "$APP")"
+          (cd package && zip -qry -y "$GITHUB_WORKSPACE/upstream/Marvin-Mobile.ipa" Payload)
+          python3 ios/validate-package.py Marvin-Mobile.ipa \
+            --expected-version 1.3.5 \
+            --expected-bundle-id opengothic.gothic2.marvinmobile \
+            --expected-min-ios 15.0
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Marvin-Mobile-IPA
+          path: upstream/Marvin-Mobile.ipa
+          if-no-files-found: error
+          retention-days: 14
