@@ -1,6 +1,6 @@
 workflows:
   marvin-ios:
-    name: Marvin Mobile iOS 1.4.0
+    name: Marvin Mobile iOS 1.4.1
     instance_type: mac_mini_m2
     max_build_duration: 90
     environment:
@@ -25,6 +25,7 @@ workflows:
           git apply "$CM_BUILD_DIR/archolos-autodetect.patch"
           python3 "$CM_BUILD_DIR/mobile-controls.py"
           python3 "$CM_BUILD_DIR/performance-mobile-v2.py"
+          python3 "$CM_BUILD_DIR/memory-loading-v1.py"
           git diff --check
       - name: Install build tools
         script: |
@@ -42,7 +43,7 @@ workflows:
             -DCMAKE_OSX_SYSROOT=iphoneos \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
-            -DOPENGOTHIC_IOS_VERSION=1.4.0 \
+            -DOPENGOTHIC_IOS_VERSION=1.4.1 \
             -DOPENGOTHIC_IOS_DISPLAY_NAME='Marvin Mobile' \
             -DOPENGOTHIC_IOS_BUNDLE_IDENTIFIER=opengothic.gothic2.marvinmobile \
             -DOPENGOTHIC_IOS_THREE_FRAMES_IN_FLIGHT=ON \
@@ -67,7 +68,7 @@ workflows:
           ditto "$APP" "package/Payload/$(basename "$APP")"
           (cd package && zip -qry -y "$CM_BUILD_DIR/artifacts/Marvin-Mobile.ipa" Payload)
           python3 ios/validate-package.py "$CM_BUILD_DIR/artifacts/Marvin-Mobile.ipa" \
-            --expected-version 1.4.0 \
+            --expected-version 1.4.1 \
             --expected-bundle-id opengothic.gothic2.marvinmobile \
             --expected-min-ios 15.0
     artifacts:
