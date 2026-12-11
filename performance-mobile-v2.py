@@ -68,7 +68,7 @@ edit("common/ui/padglyph.h",'''  // Convenience for the hint bar''','''  void dr
   // Convenience for the hint bar''')
 edit("common/ui/padglyph.cpp",'''int PadGlyph::drawLabelled(''','''void PadGlyph::drawMobile(Painter& p, Btn b, int x, int y, int s,
                           std::string_view label, bool armed) {
-  const float cx=x+s*0.5f, cy=y+s*0.5f, r=s*0.46f;
+  const float cx=float(x)+float(s)*0.5f, cy=float(y)+float(s)*0.5f, r=float(s)*0.46f;
   const Color ink(0.96f,0.96f,0.96f,0.90f);
   fillDisc(p,cx,cy,r,Color(0.05f,0.05f,0.05f,0.42f));
   fillRing(p,cx,cy,r,r*0.94f,Color(0.95f,0.95f,0.95f,0.60f));
