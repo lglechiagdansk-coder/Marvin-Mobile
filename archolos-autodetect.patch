@@ -1,0 +1,22 @@
+--- a/common/commandline.cpp
++++ b/common/commandline.cpp
+@@ -183,6 +183,19 @@
+   gscript   = nestedPath({u"_work",u"Data",u"Scripts",   u"_compiled"},Dir::FT_Dir);
+   gcutscene = nestedPath({u"_work",u"Data",u"Scripts",   u"content",u"CUTSCENE"},Dir::FT_Dir);
+ 
++#if defined(__IOS__)
++  // iOS is launched without the Steam command line. Detect Archolos by its INI.
++  if(mod.empty()) {
++    const auto archolosIni = nestedPath({u"system",u"TheChroniclesOfMyrtana.ini"},Dir::FT_File);
++    if(FileUtil::exists(archolosIni)) {
++      mod = "TheChroniclesOfMyrtana.ini";
++      if(!forceG1 && !forceG2)
++        forceG2NR = true;
++      Log::i("Marvin Mobile: Archolos auto-detected");
++      }
++    }
++#endif
++
+   gmod    = TextCodec::toUtf16(mod);
+   if(!gmod.empty())
+     gmod = nestedPath({u"system",gmod.c_str()},Dir::FT_File);
