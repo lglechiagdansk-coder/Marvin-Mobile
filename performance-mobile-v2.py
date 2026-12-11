@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""1.3.8: lower-resolution performance mode and original vector touch icons."""
+"""1.4.0: additional mobile resolution modes, diagnostics-ready profile, and touch polish."""
 from pathlib import Path
 
 def edit(path, old, new):
@@ -17,6 +17,10 @@ edit("common/graphics/renderer.cpp",'''  if(settings.vidResIndex==1)
 #if defined(__IOS__)
   if(settings.vidResIndex==3)
     return 0.4f;
+  if(settings.vidResIndex==4)
+    return 0.35f;
+  if(settings.vidResIndex==5)
+    return 0.3f;
 #endif
   return 0.5;''')
 edit("common/graphics/renderer.cpp",'''  if(settings.vidResIndex==1)
@@ -26,17 +30,26 @@ edit("common/graphics/renderer.cpp",'''  if(settings.vidResIndex==1)
 #if defined(__IOS__)
   if(settings.vidResIndex==3)
     return Size(std::max(1,2*src.w/5), std::max(1,2*src.h/5));
+  if(settings.vidResIndex==4)
+    return Size(std::max(1,7*src.w/20), std::max(1,7*src.h/20));
+  if(settings.vidResIndex==5)
+    return Size(std::max(1,3*src.w/10), std::max(1,3*src.h/10));
 #endif
   return Size(src.w/2, src.h/2);''')
 edit("common/ui/gamemenu.cpp",'''  set("MENUITEM_VID_RESOLUTION_CHOICE", "full|upscale(75%)|upscale(half)");''','''#if defined(__IOS__)
-  set("MENUITEM_VID_RESOLUTION_CHOICE", "full|upscale(75%)|upscale(50%)|performance(40%)");
+  set("MENUITEM_VID_RESOLUTION_CHOICE", "full|upscale(75%)|upscale(50%)|performance(40%)|turbo(35%)|ultra(30%)");
 #else
   set("MENUITEM_VID_RESOLUTION_CHOICE", "full|upscale(75%)|upscale(half)");
 #endif''')
-edit("common/gothic.cpp","constexpr int iosProfileVersion = 5;","constexpr int iosProfileVersion = 6;")
+edit("common/gothic.cpp","constexpr int iosProfileVersion = 5;","constexpr int iosProfileVersion = 7;")
 edit("common/gothic.cpp",'''  if(iosProfileChanged) {
     iniFile->set("INTERNAL", "iosProfileVersion", iosProfileVersion);''','''  if(oldIosProfileVersion<6) {
     iniFile->set("INTERNAL", "vidResIndex", 3);
+    iosProfileChanged = true;
+    }
+  if(oldIosProfileVersion<7) {
+    iniFile->set("INTERNAL", "vidResIndex", 4);
+    iniFile->set("ENGINE", "zMaxFps", 60);
     iosProfileChanged = true;
     }
   if(iosProfileChanged) {
@@ -46,7 +59,12 @@ edit("common/gothic.cpp",'''  if(iosProfileChanged) {
 edit("common/camera.cpp",'''float Camera::zFar() const {
   static float far = 100000.0f;''','''float Camera::zFar() const {
 #if defined(__IOS__)
-  if(Gothic::settingsGetI("INTERNAL","vidResIndex")==3)
+  const auto mobileRes = Gothic::settingsGetI("INTERNAL","vidResIndex");
+  if(mobileRes==5)
+    return 30000.f;
+  if(mobileRes==4)
+    return 35000.f;
+  if(mobileRes==3)
     return 50000.f;
 #endif
   static float far = 100000.0f;''')
@@ -55,7 +73,7 @@ edit("common/camera.cpp",'''float Camera::zFar() const {
 # geometry in the low-resolution mode. Maps still clear to the normal far value.
 edit("common/graphics/renderer.cpp",'''    if(view.mainLight().dir().y > Camera::minShadowY)
       view.drawShadow(cmd,fId,i);''','''#if defined(__IOS__)
-    if(settings.vidResIndex==3)
+    if(settings.vidResIndex>=3)
       continue;
 #endif
     if(view.mainLight().dir().y > Camera::minShadowY)
@@ -188,3 +206,21 @@ s=s[:a]+'''        PadGlyph::drawMobile(p,b.glyph,b.x,b.y,b.s,label,ws!=WeaponSt
 s=s.replace('      auto small = Resources::font(Gothic::interfaceScale(this)*0.75f);\n','',1)
 p.write_text(s)
 print("Performance mode and circular mobile icon controls applied")
+
+# Leave water composition and collision geometry intact; only the view distance
+# and render targets change. The 30% mode can use the engine's existing fallback
+# if MetalFX cannot create a scaler for that ratio.
+edit("common/ui/padglyph.cpp",'''      label(b==LStick ? "L" : "R");''','''#if !defined(__IOS__)
+      label(b==LStick ? "L" : "R");
+#else
+      if(b==RStick)
+        label("R");
+#endif''')
+edit("common/ui/touchinput.cpp",'''        if(b.s<=0 || (b.kind==TAct::Special && !melee))
+          continue;''','''        if(b.s<=0 || (b.kind==TAct::Special && !melee) ||
+           (b.kind==TAct::Lock && ws==WeaponState::NoWeapon))
+          continue;''')
+edit("common/ui/touchinput.cpp",'''        if(b.kind==TAct::Special && !melee)
+          continue;''','''        if((b.kind==TAct::Special && !melee) || (b.kind==TAct::Lock && !armed))
+          continue;''')
+print("1.4.0 turbo and ultra profiles applied")
