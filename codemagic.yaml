@@ -1,6 +1,6 @@
 workflows:
   marvin-ios:
-    name: Marvin Mobile iOS 1.3.9
+    name: Marvin Mobile iOS 1.4.0
     instance_type: mac_mini_m2
     max_build_duration: 90
     environment:
@@ -42,12 +42,13 @@ workflows:
             -DCMAKE_OSX_SYSROOT=iphoneos \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
-            -DOPENGOTHIC_IOS_VERSION=1.3.9 \
+            -DOPENGOTHIC_IOS_VERSION=1.4.0 \
             -DOPENGOTHIC_IOS_DISPLAY_NAME='Marvin Mobile' \
             -DOPENGOTHIC_IOS_BUNDLE_IDENTIFIER=opengothic.gothic2.marvinmobile \
             -DOPENGOTHIC_IOS_THREE_FRAMES_IN_FLIGHT=ON \
             -DOPENGOTHIC_IOS_DIRECT_DRAWABLE=ON \
             -DOPENGOTHIC_NPC_ANIMATION_CULLING=ON \
+            -DOPENGOTHIC_PERF_DIAGNOSTICS=ON \
             -DOPENGOTHIC_METALFX_SPATIAL=ON \
             -DOPENGOTHIC_IOS_PRECOMPILED_STARTUP_SHADERS=ON
       - name: Compile unsigned iPhone app
@@ -66,7 +67,7 @@ workflows:
           ditto "$APP" "package/Payload/$(basename "$APP")"
           (cd package && zip -qry -y "$CM_BUILD_DIR/artifacts/Marvin-Mobile.ipa" Payload)
           python3 ios/validate-package.py "$CM_BUILD_DIR/artifacts/Marvin-Mobile.ipa" \
-            --expected-version 1.3.9 \
+            --expected-version 1.4.0 \
             --expected-bundle-id opengothic.gothic2.marvinmobile \
             --expected-min-ios 15.0
     artifacts:
