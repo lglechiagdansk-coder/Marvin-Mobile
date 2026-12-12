@@ -1,6 +1,6 @@
 workflows:
   marvin-ios:
-    name: Marvin Mobile iOS 1.4.6
+    name: Marvin Mobile iOS 1.4.7
     instance_type: mac_mini_m2
     max_build_duration: 90
     environment:
@@ -31,6 +31,7 @@ workflows:
           python3 "$CM_BUILD_DIR/renderer-stages-v1.py"
           python3 "$CM_BUILD_DIR/quality-presentation-v1.py"
           python3 "$CM_BUILD_DIR/metal-drawable-v1.py"
+          python3 "$CM_BUILD_DIR/geometry-mobile-v1.py"
           git diff --check
           git -C lib/Tempest diff --check
       - name: Install build tools
@@ -49,7 +50,7 @@ workflows:
             -DCMAKE_OSX_SYSROOT=iphoneos \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
-            -DOPENGOTHIC_IOS_VERSION=1.4.6 \
+            -DOPENGOTHIC_IOS_VERSION=1.4.7 \
             -DOPENGOTHIC_IOS_DISPLAY_NAME='Marvin Mobile' \
             -DOPENGOTHIC_IOS_BUNDLE_IDENTIFIER=opengothic.gothic2.marvinmobile \
             -DOPENGOTHIC_IOS_THREE_FRAMES_IN_FLIGHT=ON \
@@ -74,7 +75,7 @@ workflows:
           ditto "$APP" "package/Payload/$(basename "$APP")"
           (cd package && zip -qry -y "$CM_BUILD_DIR/artifacts/Marvin-Mobile.ipa" Payload)
           python3 ios/validate-package.py "$CM_BUILD_DIR/artifacts/Marvin-Mobile.ipa" \
-            --expected-version 1.4.6 \
+            --expected-version 1.4.7 \
             --expected-bundle-id opengothic.gothic2.marvinmobile \
             --expected-min-ios 15.0
     artifacts:
